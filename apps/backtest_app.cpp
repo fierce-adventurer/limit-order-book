@@ -66,19 +66,28 @@ int main(){
 
     OrderId next_strategy_order_id = 1000000000;
     size_t strategy_orders_submitted = 0;
-
+    std::unordered_map<OrderId, Side> strategy_order_sides;
     std::queue<Order> pending_strategy_orders;
 
     engine.set_trade_listener([&](const Trade& t) {
+        OrderId strat_id = 0;
         if(t.taker_order_id >= 1000000000){
-            strategy.on_order_fill(Side::Buy, t.price , t.quantity);
+            strat_id = t.taker_order_id;
         }
         else if(t.maker_order_id >= 1000000000){
-            strategy.on_order_fill(Side::Sell, t.price, t.quantity);
+            strat_id = t.maker_order_id;
+        }
+
+        if(strat_id > 0){
+            auto it = strategy_order_sides.find(strat_id);
+            if(it != strategy_order_sides.end()){
+                strategy.on_order_fill(it->second , t.price , t.quantity);
+            }
         }
 
         auto signal = strategy.on_market_trade(t, next_strategy_order_id);
         if(signal.has_value()){
+            strategy_order_sides[signal->id] = signal->side;
             pending_strategy_orders.push(*signal);
             next_strategy_order_id++;
             strategy_orders_submitted++;

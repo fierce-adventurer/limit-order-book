@@ -107,7 +107,7 @@ public:
     return cash_ + (position_ * static_cast<double>(current_price_));
     }
     [[nodiscard]] double return_pct() const noexcept {
-        return ((equity() - initial_cash_) / initial_cash_) - 100.0;
+        return ((equity() - initial_cash_) / initial_cash_) * 100.0;
     }
 
 private : 
