@@ -36,6 +36,26 @@ public:
         return book_.cancel_order(id);
     }
 
+    bool modify_order(OrderId id, Quantity new_quantity, Price new_price){
+        auto it = book_.orders_map().find(id);
+        if(it == book_.orders_map().end() || new_quantity == 0){
+            return false;
+        }
+
+        Side side = it->second.side;
+        Price old_price = it->second.price;
+        Quantity old_qty = it->second.it->open_quantity;
+
+        if(new_price == old_price && new_quantity <= old_qty){
+            return book_.modify_order(id, new_quantity, new_price);
+        }
+
+        book_.cancel_order(id);
+        Order updated_order{id , new_price, new_quantity, side, OrderType::Limit};
+        submit_order(updated_order);
+        return true;
+    }
+
     [[nodiscard]] const OrderBook& book() const noexcept { return book_; }
     [[nodiscard]] OrderBook& book() noexcept { return book_; }
     [[nodiscard]] const std::vector<Trade>& trades() const noexcept { return trades_; }

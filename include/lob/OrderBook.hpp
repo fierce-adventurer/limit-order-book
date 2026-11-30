@@ -84,6 +84,79 @@ public:
         return true;
     }
 
+    bool modify_order(OrderId id, Quantity new_quantity, Price new_price){
+        auto it = orders_map_.find(id);
+        if(it == orders_map_.end() || new_quantity == 0){
+            return false;
+        }
+
+        OrderLocation& loc = it->second;
+        Quantity old_quantity = loc.it->open_quantity;
+        Price old_price = loc.price;
+        Side side = loc.side;
+
+        if(new_price == old_price && new_quantity <= old_quantity){
+            Quantity diff = old_quantity - new_quantity;
+            loc.it->open_quantity = new_quantity;
+
+            if(side == Side::Buy){
+                bids_.find(old_price)->second.reduce_volume(diff);
+            }
+            else{
+                asks_.find(old_price)->second.reduce_volume(diff);
+            }
+            return true;
+        }
+
+        cancel_order(id);
+        Order new_order{id , new_price , new_quantity, side};
+        return add_order(new_order);
+    }
+
+    [[nodiscard]] bool verify_invariants() const noexcept{
+        auto bb = best_bid();
+        auto ba = best_ask();
+        if(bb && ba && bb->price >= ba->price){
+            return false;
+        }
+
+        size_t total_orders_in_levels = 0;
+        for(const auto& [price, level] : bids_){
+            Quantity sum_qty = 0;
+            for(const auto& ord: level.orders()){
+                if(ord.price != price || ord.side != Side::Buy || ord.open_quantity == 0){
+                    return false;
+                }
+                sum_qty += ord.open_quantity;
+            
+            }
+            if(sum_qty != level.total_volume()){
+                return false;
+            }
+            total_orders_in_levels += level.order_count();
+        }
+
+        for(const auto& [price, level] : asks_){
+            Quantity sum_qty = 0;
+            for(const auto& ord : level.orders()){
+                if(ord.price != price || ord.side != Side::Sell || ord.open_quantity == 0){
+                    return false;
+                }
+                sum_qty += ord.open_quantity;
+            }
+            if(sum_qty != level.total_volume()){
+                return false;
+            }
+            total_orders_in_levels += level.order_count();
+        }
+
+        if(orders_map_.size() != total_orders_in_levels){
+            return false;
+        }
+
+        return true;
+    }
+
     [[nodiscard]] std::optional<LevelInfo> best_bid() const noexcept {
         if(bids_.empty()) return std::nullopt;
         const auto& [price, level] = *bids_.begin();
