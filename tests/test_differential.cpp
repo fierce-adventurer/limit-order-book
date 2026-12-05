@@ -7,6 +7,7 @@
 #include <random>
 #include <algorithm>
 #include <cassert>
+#include <limits>
 
 #define TEST_ASSERT(cond , msg) \
     do { \
@@ -35,7 +36,7 @@ public:
     }
 
     void cancel_order(OrderId id){
-        auto it = std::find(orders_.begin() , orders_.end(),
+        auto it = std::find_if(orders_.begin() , orders_.end(),
                             [id](const Order& o) { return o.id == id;});
         if(it != orders_.end()){
             orders_.erase(it);
@@ -98,7 +99,7 @@ private:
     void match_sell(Order& taker, bool is_market) {
         while (taker.open_quantity > 0) {
             int best_idx = -1;
-            Price highest_price = -1;
+            Price highest_price = 0;
 
             for (size_t i = 0; i < orders_.size(); ++i) {
                 if (orders_[i].side == Side::Buy) {
