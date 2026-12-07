@@ -150,7 +150,41 @@ void test_trade_listener() {
     TEST_ASSERT(total_traded_volume == 10, "Total traded volume recorded in listener should be 10");
 }
 
-} // anonymous namespace
+void test_modify_preserve_priority() {
+    MatchingEngine engine;
+
+    engine.submit_order(Order{1, 10000, 50, Side::Sell});
+    engine.submit_order(Order{2, 10000, 20, Side::Sell});
+
+    bool ok = engine.modify_order(1, 15, 10000);
+    TEST_ASSERT(ok, "Modify downsize should succeed");
+    TEST_ASSERT(engine.book().best_ask()->volume == 35, "Total ask volume should be 15 + 20 = 35");
+
+    engine.submit_order(Order{3, 10000, 10, Side::Buy});
+    TEST_ASSERT(engine.trades().size() == 1, "1 trade should execute");
+    TEST_ASSERT(engine.trades()[0].maker_order_id == 1, "Alice must keep FIFO priority");
+}
+
+void test_modify_lose_priority_and_cross() {
+    MatchingEngine engine;
+
+    engine.submit_order(Order{1, 10000, 10, Side::Sell}); 
+    engine.submit_order(Order{2, 10000, 10, Side::Sell}); 
+    engine.submit_order(Order{3,  9900, 10, Side::Buy});  
+
+    engine.modify_order(1, 20, 10000);
+
+    engine.submit_order(Order{4, 10000, 10, Side::Buy});
+    TEST_ASSERT(engine.trades().size() == 1, "1 trade should execute");
+    TEST_ASSERT(engine.trades()[0].maker_order_id == 2, "Bob should fill first after Alice lost priority");
+
+    engine.modify_order(1, 20, 9900);
+    TEST_ASSERT(engine.trades().size() == 2, "Price amend should cross spread and trade");
+    TEST_ASSERT(engine.trades()[1].maker_order_id == 3, "Should match resting bid #3");
+    TEST_ASSERT(engine.trades()[1].price == 9900, "Must execute at resting bid price 9900");
+}
+
+}
 
 int main() {
     std::cout << "========================================\n";
