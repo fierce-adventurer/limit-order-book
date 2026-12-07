@@ -197,9 +197,12 @@ int main() {
     RUN_TEST(test_sweep_multiple_levels);
     RUN_TEST(test_market_order);
     RUN_TEST(test_trade_listener);
+    RUN_TEST(test_trade_listener);
+    RUN_TEST(test_modify_preserve_priority);
+    RUN_TEST(test_modify_lose_priority_and_cross);
 
     std::cout << "========================================\n";
-    std::cout << "  🎉 ALL MATCHING ENGINE TESTS PASSED! 🎉\n";
+    std::cout << "  ALL MATCHING ENGINE TESTS PASSED! \n";
     std::cout << "========================================\n";
     return 0;
 }

@@ -2,6 +2,7 @@
 #include "lob/Order.hpp"
 #include "lob/Trade.hpp"
 #include "lob/MatchingEngine.hpp"
+#include "lob/FastMatchingEngine.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -78,8 +79,9 @@ void print_table(const std::string& title,
     std::cout << "==============================================================================================================\n";
                  }
 
+template <typename EngineT>
 void run_workload(const std::string& title, bool bursty, std::size_t total_ops, std::uint64_t seed) {
-    MatchingEngine engine;
+    EngineT engine;
     for (std::size_t i = 1; i <= 2000; ++i) {
         Price p = (i % 2 == 0) ? (9990 - (i % 40)) : (10010 + (i % 40));
         Side s = (i % 2 == 0) ? Side::Buy : Side::Sell;
@@ -213,7 +215,10 @@ int main() {
         }
     }
 
-    run_workload("REGIME 1: STEADY POISSON ORDER FLOW (200,000 ops)", false, 200000, 42);
-    run_workload("REGIME 2: BURSTY MICRO-STORM FLOW (200,000 ops)", true, 200000, 99);
+    run_workload<MatchingEngine>("BASELINE (STL): STEADY POISSON ORDER FLOW (200,000 ops)", false, 200000, 42);
+    run_workload<FastMatchingEngine>("PHASE 2 (FLAT POOL): STEADY POISSON ORDER FLOW (200,000 ops)", false, 200000, 42);
+
+    run_workload<MatchingEngine>("BASELINE (STL): BURSTY MICRO-STORM FLOW (200,000 ops)", true, 200000, 99);
+    run_workload<FastMatchingEngine>("PHASE 2 (FLAT POOL): BURSTY MICRO-STORM FLOW (200,000 ops)", true, 200000, 99);
     return 0;
 }
